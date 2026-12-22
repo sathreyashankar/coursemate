@@ -1,6 +1,6 @@
-pymupdf
-sentence-transformers
-chromadb
-streamlit
-python-dotenv
-google-genai
+pymupdf==2.3
+sentence-transformers==6.3.0
+chromadb==1.5.9
+streamlit==1.68.0
+python-dotenv==1.2.4
+google-genai==3.12.0

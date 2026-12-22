@@ -1,10 +1,11 @@
-
 import sys
 import hashlib
 import tempfile
 from pathlib import Path
-
 import streamlit as st
+
+MAX_FILE_SIZE_MB = 20
+MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
 
 # Make project modules accessible when Streamlit runs this file
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,14 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file:
+
+    if uploaded_file.size > MAX_FILE_SIZE_BYTES:
+        st.error(
+            f"File too large! Please upload a PDF "
+            f"smaller than {MAX_FILE_SIZE_MB} MB."
+        )
+        st.stop()
+
     file_bytes = uploaded_file.getvalue()
     document_hash = hashlib.sha256(file_bytes).hexdigest()[:16]
 
@@ -61,7 +70,10 @@ if uploaded_file:
                     temp_path = Path(temp_file.name)
 
                 try:
-                    documents = load_pdf(str(temp_path))
+                    documents = load_pdf(
+                        str(temp_path),
+                        source_name=uploaded_file.name
+                    )
                 finally:
                     temp_path.unlink(missing_ok=True)
 
@@ -116,8 +128,18 @@ if uploaded_file:
                 f"{len(all_chunks)} chunks indexed."
             )
 
+        except FileNotFoundError:
+            st.error("The uploaded PDF could not be accessed.")
+
+        except ValueError as error:
+            st.warning(f"Unable to process this PDF: {error}")
+
         except Exception as error:
-            st.error(f"PDF processing failed: {error}")
+            st.error(
+                "Something went wrong while processing your PDF. "
+                "Please try again or upload another document."
+            )
+            print(f"PDF processing error: {error}")
 
 
 # Show the question interface only after processing this upload
@@ -182,8 +204,15 @@ if uploaded_file and processed:
                             f"{chunk['distance']:.4f}"
                         )
 
+            except ValueError as error:
+                st.warning(f"Unable to answer your question: {error}")
+
             except Exception as error:
-                st.error(f"Question answering failed: {error}")
+                st.error(
+                    "CourseMate couldn't generate an answer right now. "
+                    "Please try again in a moment."
+                )
+                print(f"Question answering error: {error}")
 
 elif processed and not uploaded_file:
     st.info("Upload your PDF again to continue with that document.")
